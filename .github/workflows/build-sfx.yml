@@ -23,8 +23,8 @@ jobs:
           git clone --depth 1 https://github.com/devkitPro/mmutil.git /tmp/mmutil
           cd /tmp/mmutil
           autoreconf -fi
-          ./configure
-          make -j"$(nproc)"
+          CFLAGS="-std=gnu17 -Wno-unused-result" ./configure
+          make -j"$(nproc)" CFLAGS="-std=gnu17 -Wno-unused-result"
           sudo cp mmutil /usr/local/bin/mmutil
           mmutil --help || true
 
