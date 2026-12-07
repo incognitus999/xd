@@ -19,9 +19,9 @@ jobs:
       - name: Install build tools and inspect mmutil
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake pkg-config git
+          sudo apt-get install -y build-essential cmake meson ninja-build pkg-config git
           git clone --depth 1 https://github.com/devkitPro/mmutil.git /tmp/mmutil
-          ls -la /tmp/mmutil
+          find /tmp/mmutil -maxdepth 3 -ls
 
       - name: Build mmutil
         run: |
@@ -29,14 +29,16 @@ jobs:
           if [ -f CMakeLists.txt ]; then
             cmake -B build && cmake --build build -j"$(nproc)"
             find build -type f -executable -name "mmutil" -exec sudo cp {} /usr/local/bin/mmutil \;
+          elif [ -f meson.build ]; then
+            meson setup build && ninja -C build
+            find build -type f -executable -name "mmutil" -exec sudo cp {} /usr/local/bin/mmutil \;
           elif [ -f Makefile ]; then
             make -j"$(nproc)"
             sudo cp mmutil /usr/local/bin/mmutil
           else
-            echo "No se encontró CMakeLists.txt ni Makefile en la raíz de mmutil"
+            echo "Revisar la estructura listada arriba en /tmp/mmutil"
             exit 1
           fi
-          mmutil --help || true
 
       - name: Set up lightweight DS rules stub for Makefile
         run: |
