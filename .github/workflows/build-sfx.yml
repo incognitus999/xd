@@ -16,19 +16,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install build dependencies and build mmutil
+      - name: Install dkp-pacman and mmutil
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libmaxmod-dev || sudo apt-get install -y build-essential pkg-config
-          git clone --depth 1 https://github.com/devkitPro/mmutil.git /tmp/mmutil
-          make -C /tmp/mmutil -j"$(nproc)"
-          sudo cp /tmp/mmutil/mmutil /usr/local/bin/mmutil
+          sudo apt-get install -y curl xz-utils
+          # Instalar dkp-pacman y el paquete mmutil de devkitPro
+          curl -fsSL https://apt.devkitpro.org/install-devkitpro-pacman | sudo bash
+          sudo dkp-pacman -Sy --noconfirm mmutil
+          echo "/opt/devkitpro/tools/bin" >> "$GITHUB_PATH"
 
       - name: Set up lightweight DS rules stub for Makefile
         run: |
           mkdir -p /tmp/fake-devkitarm
           touch /tmp/fake-devkitarm/ds_rules
-          export DEVKITARM=/tmp/fake-devkitarm
           echo "DEVKITARM=/tmp/fake-devkitarm" >> "$GITHUB_ENV"
 
       - name: Build sfx.bin
