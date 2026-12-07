@@ -16,14 +16,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install dkp-pacman and mmutil
+      - name: Install build tools and inspect mmutil
         run: |
           sudo apt-get update
-          sudo apt-get install -y curl xz-utils
-          # Instalar dkp-pacman y el paquete mmutil de devkitPro
-          curl -fsSL https://apt.devkitpro.org/install-devkitpro-pacman | sudo bash
-          sudo dkp-pacman -Sy --noconfirm mmutil
-          echo "/opt/devkitpro/tools/bin" >> "$GITHUB_PATH"
+          sudo apt-get install -y build-essential cmake pkg-config git
+          git clone --depth 1 https://github.com/devkitPro/mmutil.git /tmp/mmutil
+          ls -la /tmp/mmutil
+
+      - name: Build mmutil
+        run: |
+          cd /tmp/mmutil
+          if [ -f CMakeLists.txt ]; then
+            cmake -B build && cmake --build build -j"$(nproc)"
+            find build -type f -executable -name "mmutil" -exec sudo cp {} /usr/local/bin/mmutil \;
+          elif [ -f Makefile ]; then
+            make -j"$(nproc)"
+            sudo cp mmutil /usr/local/bin/mmutil
+          else
+            echo "No se encontró CMakeLists.txt ni Makefile en la raíz de mmutil"
+            exit 1
+          fi
+          mmutil --help || true
 
       - name: Set up lightweight DS rules stub for Makefile
         run: |
