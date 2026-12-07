@@ -1,0 +1,53 @@
+name: Build sfx.bin
+
+on:
+  push:
+    paths:
+      - "**.wav"
+      - "Makefile"
+      - ".github/workflows/build-sfx.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies and build mmutil
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libmaxmod-dev || sudo apt-get install -y build-essential pkg-config
+          git clone --depth 1 https://github.com/devkitPro/mmutil.git /tmp/mmutil
+          make -C /tmp/mmutil -j"$(nproc)"
+          sudo cp /tmp/mmutil/mmutil /usr/local/bin/mmutil
+
+      - name: Set up lightweight DS rules stub for Makefile
+        run: |
+          mkdir -p /tmp/fake-devkitarm
+          touch /tmp/fake-devkitarm/ds_rules
+          export DEVKITARM=/tmp/fake-devkitarm
+          echo "DEVKITARM=/tmp/fake-devkitarm" >> "$GITHUB_ENV"
+
+      - name: Build sfx.bin
+        run: |
+          make
+
+      - name: Verify sfx.bin size
+        run: |
+          ls -lh sfx.bin
+          BYTES=$(wc -c < sfx.bin)
+          echo "Size in bytes: $BYTES"
+          if [ "$BYTES" -gt 512000 ]; then
+            echo "WARNING: sfx.bin exceeds 512,000 bytes limit for TWiLight Menu++!"
+            exit 1
+          fi
+
+      - name: Upload sfx.bin artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: twilight-sfx-bin
+          path: sfx.bin
+          if-no-files-found: error
